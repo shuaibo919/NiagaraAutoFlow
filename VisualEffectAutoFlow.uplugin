@@ -1,0 +1,36 @@
+{
+	"FileVersion": 3,
+	"Version": 15,
+	"VersionName": "2.0.0-rc.2",
+	"FriendlyName": "VisualEffectAutoFlow",
+	"Description": "Analyze and optimize existing Niagara and Cascade effects. Isolated candidates, measured comparisons and VFX artist review through editor and commandlet workflows.",
+	"Category": "FX",
+	"CreatedBy": "",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "VisualEffectAutoFlow",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"TargetAllowList": ["Editor"]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "Cascade",
+			"Enabled": true
+		},
+		{
+			"Name": "Niagara",
+			"Enabled": true
+		}
+	]
+}

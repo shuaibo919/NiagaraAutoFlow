@@ -1,0 +1,11 @@
+{
+  "map": "/Game/Autoflow/L_AF_VFXShowcase",
+  "instances": 32,
+  "spacingCm": 60,
+  "origin": [0, 0, 0],
+  "camera": [0, -3200, 350],
+  "cameraEnd": [400, -3000, 400],
+  "lookAt": [0, 0, 300],
+  "fov": 45,
+  "frames": 48
+}
