@@ -1,14 +1,11 @@
 #include "VisualEffectAutoFlowAnalysisPanel.h"
 
 #include "AssetRegistry/AssetData.h"
-#include "ContentBrowserModule.h"
 #include "Dom/JsonObject.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
-#include "IContentBrowserSingleton.h"
 #include "Misc/Paths.h"
-#include "Modules/ModuleManager.h"
 #include "VisualEffectAutoFlowStatic.h"
 #include "VisualEffectAutoFlowToolset_Audit.h"
 #include "NiagaraSystem.h"
@@ -216,22 +213,8 @@ namespace VisualEffectAutoFlowAnalysisPanel
 					[ SAssignNew(Details, SBox).Padding(12, 0, 0, 0) ]
 				]
 			];
-			Choose(FAssetData());
-			UseBrowserSelection();
 		}
 
-		void UseBrowserSelection()
-		{
-			TArray<FAssetData> Assets;
-			FModuleManager::LoadModuleChecked<FContentBrowserModule>(TEXT("ContentBrowser")).Get().GetSelectedAssets(Assets);
-			if (Assets.Num() == 1 && Assets[0].AssetClassPath == UNiagaraSystem::StaticClass()->GetClassPathName())
-			{
-				Choose(Assets[0]);
-			}
-		}
-
-	private:
-		FString GetPath() const { return SystemPath; }
 		void Choose(const FAssetData& Asset)
 		{
 			const FString Path = Asset.IsValid() ? Asset.GetSoftObjectPath().ToString() : FString();
@@ -239,6 +222,9 @@ namespace VisualEffectAutoFlowAnalysisPanel
 			SystemPath = Path;
 			ClearResults();
 		}
+
+	private:
+		FString GetPath() const { return SystemPath; }
 
 		void ClearResults()
 		{
@@ -326,17 +312,19 @@ namespace VisualEffectAutoFlowAnalysisPanel
 		TSharedPtr<SBox> Details;
 	};
 
-	void Open()
+	void Open(UNiagaraSystem* System)
 	{
 		static TWeakPtr<SWindow> LastWindow;
 		static TWeakPtr<SAnalysisPanel> LastPanel;
+		const FAssetData Asset = System ? FAssetData(System) : FAssetData();
 		if (const auto Existing = LastWindow.Pin())
 		{
-			if (const auto Panel = LastPanel.Pin()) { Panel->UseBrowserSelection(); }
+			if (const auto Panel = LastPanel.Pin()) { Panel->Choose(Asset); }
 			Existing->BringToFront(true);
 			return;
 		}
 		const auto Panel = SNew(SAnalysisPanel);
+		Panel->Choose(Asset);
 		const auto Window = SNew(SWindow).Title(FText::FromString(TEXT("Visual Effect AutoFlow · 静态分析")))
 			.ClientSize(FVector2D(1040, 690)).MinWidth(760).MinHeight(450) [ Panel ];
 		LastWindow = Window;

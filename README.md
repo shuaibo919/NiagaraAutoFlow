@@ -17,7 +17,7 @@ VisualEffectAutoFlow 是一个 Unreal Engine 编辑器插件，用于分析和�
 
 1. 将 `AutoFlow-CLI` 分支下载到项目的 `Plugins/VisualEffectAutoFlow` 目录。目录下应直接包含 `VisualEffectAutoFlow.uplugin`。
 2. 启用引擎自带的 Niagara 和 Cascade，重新生成项目文件并编译项目的 Editor 目标。
-3. 打开编辑器，在 **Tools → Visual Effect AutoFlow** 中查看菜单。只需检查 Niagara 热点时，选择 **Static analysis...** 即可。
+3. 双击一个 Niagara System，在 Niagara 编辑器中选择 **Tools → Visual Effect AutoFlow → Static analysis...**。面板会自动选中当前系统，也可以手动切换资产。从独立的 Emitter 编辑器打开时，需要先选择一个 System。
 
 以下 PowerShell 命令均在含有 `.uproject` 的项目根目录执行。
 
@@ -78,7 +78,7 @@ $result.candidates | Format-Table id, ok, reviewId, error
 
 ### 3. 评测与预览
 
-在 **Tools → Visual Effect AutoFlow → Patch lists and candidates...** 中按 `reviewId` 选择候选，对照原版并运行 A/B。也可以从命令行评测第一个生成成功的候选。
+在 Niagara 编辑器的 **Tools → Visual Effect AutoFlow → Patch lists and candidates...** 中按 `reviewId` 选择候选，对照原版并运行 A/B。也可以从命令行评测第一个生成成功的候选。
 
 ```powershell
 $first = $result.candidates | Where-Object { $_.ok } | Select-Object -First 1
@@ -162,7 +162,7 @@ python $cli run --backend cascade --plan $cascadePlan --frames 300
 
 随机发射、运动和材质采样可能让两次播放的粒子位置不同。差异图用于定位变化，最终由 VFX Artist 反复播放，检查轮廓、密度、节奏和关键视角。
 
-退出 PIE 后，在 **Tools → Visual Effect AutoFlow** 中完成验收。
+退出 PIE 后，双击原资产，在对应的 Niagara 或 Cascade 编辑器中打开 **Tools → Visual Effect AutoFlow**。
 
 - **Niagara** — 在 **Patch lists and candidates...** 中检查候选。满足项目编辑权限后，通过 **Review and apply Niagara patch...** 应用到原系统。改动需要手动保存。
 - **Cascade** — 在 **Review Cascade candidates...** 中预览原版与候选，批准或拒绝时可填写意见。批准后在 `/Game/VisualEffectAutoFlow/Approved/` 生成独立资产，原资产和引用保持不变。

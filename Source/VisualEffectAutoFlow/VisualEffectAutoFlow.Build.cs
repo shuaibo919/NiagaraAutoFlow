@@ -30,7 +30,6 @@ public class VisualEffectAutoFlow : ModuleRules
 			"AssetRegistry",
 			"UnrealEd",
 			"PropertyEditor",
-			"ContentBrowser",
 			"InputCore",
 			"ImageCore",
 			"Slate",

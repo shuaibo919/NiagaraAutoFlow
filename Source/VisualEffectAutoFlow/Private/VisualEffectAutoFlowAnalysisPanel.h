@@ -1,6 +1,8 @@
 #pragma once
 
+class UNiagaraSystem;
+
 namespace VisualEffectAutoFlowAnalysisPanel
 {
-	void Open();
+	void Open(UNiagaraSystem* System);
 }

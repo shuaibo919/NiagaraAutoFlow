@@ -24,6 +24,7 @@
 #include "ScopedTransaction.h"
 #include "Serialization/JsonSerializer.h"
 #include "Subsystems/AssetEditorSubsystem.h"
+#include "Toolkits/AssetEditorToolkitMenuContext.h"
 #include "ToolMenus.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/Package.h"
@@ -195,6 +196,23 @@ namespace VisualEffectAutoFlowReview
 		if (!System) { Notify(TEXT("Could not load ") + Path); return; }
 		VisualEffectAutoFlowReports::FinishCompilation(*System);
 		Start(System, Json, true);
+	}
+
+	static void OpenAnalysis(const FToolMenuContext& Context)
+	{
+		// System and standalone emitter editors share the Niagara toolkit.
+		if (const auto* EditorContext = Context.FindContext<UAssetEditorToolkitMenuContext>())
+		{
+			for (UObject* Object : EditorContext->GetEditingObjects())
+			{
+				if (auto* System = Cast<UNiagaraSystem>(Object))
+				{
+					VisualEffectAutoFlowAnalysisPanel::Open(System);
+					return;
+				}
+			}
+		}
+		VisualEffectAutoFlowAnalysisPanel::Open(nullptr);
 	}
 
 	static void OpenPreview()
@@ -439,16 +457,21 @@ void UVisualEffectAutoFlowToolset_Patches::ClearReview()
 void UVisualEffectAutoFlowToolset_Patches::RegisterReviewMenus()
 {
 	using namespace VisualEffectAutoFlowReview;
-	FToolMenuOwnerScoped Owner(UVisualEffectAutoFlowToolset_Patches::StaticClass());
-	auto& Menu = UToolMenus::Get()->ExtendMenu("LevelEditor.MainMenu.Tools")->AddSection("VisualEffectAutoFlow", LOCTEXT("Section", "Visual Effect AutoFlow"));
+	const FToolMenuOwner MenuOwner(UVisualEffectAutoFlowToolset_Patches::StaticClass());
+	FToolMenuOwnerScoped Owner(MenuOwner);
+	const auto AddAutoFlowMenu = [MenuOwner](FName ToolsMenu) -> FToolMenuSection&
+	{
+		return UToolMenus::Get()->ExtendMenu(ToolsMenu)
+			->AddSubMenu(MenuOwner, "VisualEffectAutoFlow", "VisualEffectAutoFlow", LOCTEXT("Section", "Visual Effect AutoFlow"))
+			->AddSection("Actions");
+	};
+
+	auto& Menu = AddAutoFlowMenu("AssetEditor.Niagara.MainMenu.Tools");
 	const FCanExecuteAction Ready = FCanExecuteAction::CreateLambda([] { return Pending.IsValid() && !bBusy && !IsComparing() && GEditor && !GEditor->PlayWorld; });
 	Menu.AddMenuEntry("NAFStatic", LOCTEXT("StaticAnalysis", "Static analysis..."), LOCTEXT("StaticTip", "Inspect Niagara audit findings and HLSL hotspots without running a preview."), FSlateIcon(),
-		FUIAction(FExecuteAction::CreateStatic(&VisualEffectAutoFlowAnalysisPanel::Open)));
+		FToolUIAction(FToolMenuExecuteAction::CreateStatic(&OpenAnalysis)));
 	Menu.AddMenuEntry("NAFReviews", LOCTEXT("Reviews", "Patch lists and candidates..."), LOCTEXT("ReviewsTip", "Inspect saved candidates, reopen, reorder or remove steps."), FSlateIcon(),
 		FUIAction(FExecuteAction::CreateStatic(&VisualEffectAutoFlowReviewPanel::Open)));
-	Menu.AddMenuEntry("VAFCascadeReviews", LOCTEXT("CascadeReviews", "Review Cascade candidates..."),
-		LOCTEXT("CascadeReviewsTip", "Compare original and candidate previews, inspect measurements, and approve or reject a separate asset."), FSlateIcon(),
-		FUIAction(FExecuteAction::CreateStatic(&VisualEffectAutoFlowCascadeArtist::Open)));
 	Menu.AddMenuEntry("NAFLoad", LOCTEXT("Load", "Preview Niagara patch file..."), LOCTEXT("LoadTip", "Validate a JSON patch on a transient copy."), FSlateIcon(),
 		FUIAction(FExecuteAction::CreateStatic(&LoadPatch)));
 	Menu.AddMenuEntry("NAFPreview", LOCTEXT("Preview", "Open original and candidate"), LOCTEXT("PreviewTip", "Compare the last successful preview in Niagara."), FSlateIcon(),
@@ -457,6 +480,11 @@ void UVisualEffectAutoFlowToolset_Patches::RegisterReviewMenus()
 		FUIAction(FExecuteAction::CreateStatic(&Apply), Ready));
 	Menu.AddMenuEntry("NAFDiscard", LOCTEXT("Discard", "Discard Niagara patch"), LOCTEXT("DiscardTip", "Forget the current preview without changing the original."), FSlateIcon(),
 		FUIAction(FExecuteAction::CreateStatic(&ClearReview), Ready));
+
+	auto& CascadeMenu = AddAutoFlowMenu("AssetEditor.Cascade.MainMenu.Tools");
+	CascadeMenu.AddMenuEntry("VAFCascadeReviews", LOCTEXT("CascadeReviews", "Review Cascade candidates..."),
+		LOCTEXT("CascadeReviewsTip", "Compare original and candidate previews, inspect measurements, and approve or reject a separate asset."), FSlateIcon(),
+		FUIAction(FExecuteAction::CreateStatic(&VisualEffectAutoFlowCascadeArtist::Open)));
 }
 
 #undef LOCTEXT_NAMESPACE
